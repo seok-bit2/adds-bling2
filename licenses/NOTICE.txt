@@ -1,0 +1,5 @@
+ADD'S Bling 2 includes:
+- Google MediaPipe models (face detector, face landmarker, selfie multiclass segmenter), Apache License 2.0
+  (licenses/Apache-2.0.txt). Converted from TFLite to ONNX without changing the weights.
+- ONNX Runtime, Microsoft, MIT License (licenses/ONNX-Runtime-MIT.txt).
+- stb_image / stb_image_write (test tool only), public domain / MIT.

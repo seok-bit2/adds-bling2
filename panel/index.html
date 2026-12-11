@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="ko">
+<head><meta charset="utf-8"><link rel="stylesheet" href="styles.css"></head>
+<body>
+<div class="app">
+  <div class="header">
+    <img src="assets/logo.svg" width="24" height="24" alt="">
+    <span class="brand">ADD'S Bling</span>
+    <div class="clip" id="clip" role="button" tabindex="0" title="누르면 재생 위치의 클립을 선택합니다"><span class="dot" id="clip-dot"></span><span id="clip-name">클립을 선택하세요</span></div>
+  </div>
+
+  <!-- Tabs: only 빠른 보정 for now; later tabs are added to TABS in main.js -->
+  <div class="tabs" id="tabs"></div>
+
+  <div class="content" id="tab-quick">
+    <section>
+      <div class="step"><b>1</b><span>룩 고르기</span><em>누르면 바로 적용</em></div>
+      <div class="looks" id="looks"></div>
+      <label class="row" for="amount"><span>강도</span><strong id="amount-val">100</strong></label>
+      <input id="amount" type="range" min="0" max="150" value="100">
+
+      <div class="row"><span>입술 색</span><em id="lip-label"></em></div>
+      <div class="swatches" id="lip-quick"></div>
+      <div class="palette hidden" id="lip-palette">
+        <div class="swatches wrap" id="lip-grid"></div>
+        <div class="row"><span class="small">직접 입력</span><input id="lip-hex" type="text" maxlength="7" placeholder="#C98282"></div>
+      </div>
+      <div id="lip-amount-box">
+        <label class="row small" for="lip-amount"><span>진하기</span><span id="lip-amount-val">50</span></label>
+        <input id="lip-amount" type="range" min="0" max="100" value="50">
+      </div>
+      <div class="hold" id="hold" role="button" tabindex="0">누르고 있으면 원본 보기</div>
+    </section>
+
+    <section>
+      <div class="step"><b>2</b><span>클립 전체 분석</span></div>
+      <div class="primary" id="analyze" role="button" tabindex="0">클립 전체 분석하고 적용</div>
+      <div class="progress hidden" id="analyze-progress">
+        <div class="row"><strong id="an-pct">0%</strong><span id="an-eta"></span></div>
+        <div class="bar"><div id="an-bar"></div></div>
+        <div class="row small"><span id="an-frames"></span><span class="link" id="an-cancel" role="button" tabindex="0">취소</span></div>
+      </div>
+      <p class="hint" id="analyze-hint">처음 한 번만 분석합니다. 룩이나 강도를 바꿔도 다시 분석하지 않아요.</p>
+    </section>
+
+    <section>
+      <div class="step" id="step3"><b>3</b><span>렌더링</span><em id="render-hint">2단계가 끝나면 켜져요</em></div>
+      <div class="primary off" id="render" role="button" tabindex="0">렌더링</div>
+      <div class="progress hidden" id="render-progress">
+        <div class="row"><strong id="rd-pct">0%</strong><span id="rd-eta"></span></div>
+        <div class="bar"><div id="rd-bar"></div></div>
+      </div>
+      <p class="hint" id="render-done"></p>
+    </section>
+
+    <section>
+      <div class="row"><span>내 보정</span><span class="link" id="save" role="button" tabindex="0">＋ 현재 값 저장</span></div>
+      <div class="saved" id="saved"></div>
+    </section>
+  </div>
+
+  <div class="footer">
+    <label class="check"><input type="checkbox" id="mask"> 인식 영역 보기</label>
+    <span class="link" id="preset" role="button" tabindex="0">렌더 설정</span>
+  </div>
+  <p class="status" id="status" role="status"></p>
+</div>
+<script src="main.js"></script>
+</body>
+</html>
