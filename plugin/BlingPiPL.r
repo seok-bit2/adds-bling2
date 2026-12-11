@@ -26,6 +26,6 @@ resource 'PiPL' (16000) {
 		AE_Effect_Global_OutFlags_2 { 0x00000000 },
 		AE_Effect_Match_Name { "ADDS Bling2" },
 		AE_Reserved_Info { 0 },
-		AE_Effect_Support_URL { "https://addsfactory.com" }
+		AE_Effect_Support_URL { "" }
 	}
 };

@@ -3,7 +3,7 @@
 // The panel drives this effect through its parameters (matched by display name, so
 // keep the names below in sync with panel/params.js):
 //   룩, 강도, 입술 색 사용, 입술 색상, 입술 진하기, 원본 보기, 인식 영역 보기,
-//   and in the "패널 연동" group: 분석 ID, 분석 모드.
+//   and in the "Panel Link" group: Analysis ID, Analyze Mode.
 //
 // Analysis: when 분석 ID is set, every analysed frame is stored in a per-clip cache;
 // later renders read it (with temporal smoothing) instead of running the models.
@@ -16,6 +16,7 @@
 #include "AE_EffectCBSuites.h"
 #include "AE_Macros.h"
 #include "Param_Utils.h"
+#include "SPBasic.h"
 #include "PrSDKAESupport.h"
 
 #include "bling.h"
@@ -115,7 +116,7 @@ Engine& engine() {
 }
 
 PF_Err About(PF_InData* in_data, PF_OutData* out_data) {
-    PF_SPRINTF(out_data->return_msg, "ADD'S Bling 2  v%d.%d\r얼굴 보정 · ADD'S Edit Factory", kMajor, kMinor);
+    PF_SPRINTF(out_data->return_msg, "ADD'S Bling 2  v%d.%d\rFace retouch - ADD'S Edit Factory", kMajor, kMinor);
     return PF_Err_NONE;
 }
 
@@ -143,35 +144,30 @@ PF_Err ParamsSetup(PF_InData* in_data, PF_OutData* out_data) {
     PF_ParamDef def;
 
     AEFX_CLR_STRUCT(def);
-    PF_ADD_POPUP("룩", 4, 2, "자연스럽게|방송|화사하게|남성 출연자", ID_LOOK);
+    PF_ADD_POPUP("Look", 4, 2, "Natural|Broadcast|Bright|Men", ID_LOOK);
     AEFX_CLR_STRUCT(def);
-    PF_ADD_FLOAT_SLIDERX("강도", 0, 150, 0, 100, 100, PF_Precision_INTEGER, 0, 0, ID_AMOUNT);
+    PF_ADD_FLOAT_SLIDERX("Amount", 0, 150, 0, 100, 100, PF_Precision_INTEGER, 0, 0, ID_AMOUNT);
     AEFX_CLR_STRUCT(def);
-    PF_ADD_CHECKBOX("입술 색 사용", "", TRUE, 0, ID_LIP_ON);
+    PF_ADD_CHECKBOX("Lip Color On", "", TRUE, 0, ID_LIP_ON);
     AEFX_CLR_STRUCT(def);
-    PF_ADD_COLOR("입술 색상", 201, 130, 130, ID_LIP_COLOR);
+    PF_ADD_COLOR("Lip Color", 201, 130, 130, ID_LIP_COLOR);
     AEFX_CLR_STRUCT(def);
-    PF_ADD_FLOAT_SLIDERX("입술 진하기", 0, 100, 0, 100, 50, PF_Precision_INTEGER, 0, 0, ID_LIP_AMOUNT);
+    PF_ADD_FLOAT_SLIDERX("Lip Amount", 0, 100, 0, 100, 50, PF_Precision_INTEGER, 0, 0, ID_LIP_AMOUNT);
     AEFX_CLR_STRUCT(def);
-    PF_ADD_CHECKBOX("원본 보기", "", FALSE, 0, ID_ORIGINAL);
+    PF_ADD_CHECKBOX("Show Original", "", FALSE, 0, ID_ORIGINAL);
     AEFX_CLR_STRUCT(def);
-    PF_ADD_CHECKBOX("인식 영역 보기", "", FALSE, 0, ID_SHOW_MASK);
+    PF_ADD_CHECKBOX("Show Mask", "", FALSE, 0, ID_SHOW_MASK);
 
     // Values the panel writes. Collapsed so nobody edits them by accident.
     AEFX_CLR_STRUCT(def);
-    def.param_type = PF_Param_GROUP_START;
     def.flags = PF_ParamFlag_START_COLLAPSED;
-    PF_STRCPY(def.name, "패널 연동");
-    def.uu.id = ID_LINK_START;
-    ERR(PF_ADD_PARAM(in_data, -1, &def));
+    PF_ADD_TOPIC("Panel Link", ID_LINK_START);
     AEFX_CLR_STRUCT(def);
-    PF_ADD_FLOAT_SLIDERX("분석 ID", 0, 999999, 0, 999999, 0, PF_Precision_INTEGER, 0, 0, ID_ANALYSIS_ID);
+    PF_ADD_FLOAT_SLIDERX("Analysis ID", 0, 999999, 0, 999999, 0, PF_Precision_INTEGER, 0, 0, ID_ANALYSIS_ID);
     AEFX_CLR_STRUCT(def);
-    PF_ADD_CHECKBOX("분석 모드", "", FALSE, 0, ID_ANALYZE_MODE);
+    PF_ADD_CHECKBOX("Analyze Mode", "", FALSE, 0, ID_ANALYZE_MODE);
     AEFX_CLR_STRUCT(def);
-    def.param_type = PF_Param_GROUP_END;
-    def.uu.id = ID_LINK_END;
-    ERR(PF_ADD_PARAM(in_data, -1, &def));
+    PF_END_TOPIC(ID_LINK_END);
 
     out_data->num_params = P_NUM;
     return err;
@@ -248,7 +244,7 @@ PF_Err Render(PF_InData* in_data, PF_OutData* out_data, PF_ParamDef* params[], P
     if (params[P_ORIGINAL]->u.bd.value) return copyThrough();
     Engine& e = engine();
     if (!e.analyzer) {
-        PF_SPRINTF(out_data->return_msg, "ADD'S Bling: 보정 모델을 불러오지 못했습니다. 다시 설치해 주세요.");
+        PF_SPRINTF(out_data->return_msg, "ADD'S Bling: could not load models. Please reinstall.");
         return copyThrough();
     }
 
@@ -291,8 +287,10 @@ PF_Err Render(PF_InData* in_data, PF_OutData* out_data, PF_ParamDef* params[], P
 extern "C" DllExport PF_Err PluginDataEntryFunction2(PF_PluginDataPtr inPtr, PF_PluginDataCB2 inPluginDataCallBackPtr,
                                                     SPBasicSuite* inSPBasicSuitePtr, const char* inHostName,
                                                     const char* inHostVersion) {
-    return PF_REGISTER_EFFECT_EXT2(inPtr, inPluginDataCallBackPtr, "ADD'S Bling 2", "ADDS Bling2", "ADD'S",
-                                   AE_RESERVED_INFO, "EffectMain", "https://addsfactory.com");
+    PF_Err result = PF_Err_NONE;
+    PF_REGISTER_EFFECT_EXT2(inPtr, inPluginDataCallBackPtr, "ADD'S Bling 2", "ADDS Bling2", "ADD'S",
+                            AE_RESERVED_INFO, "EffectMain", "");
+    return result;
 }
 
 extern "C" DllExport PF_Err EffectMain(PF_Cmd cmd, PF_InData* in_data, PF_OutData* out_data, PF_ParamDef* params[],
