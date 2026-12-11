@@ -29,7 +29,8 @@ add_custom_target(BlingPiPL DEPENDS ${RSRC})
 add_dependencies(BlingEffect BlingPiPL)
 
 # Copy the resource, the models and ONNX Runtime into the bundle
-file(GLOB ORT_DYLIBS ${ORT_ROOT}/lib/libonnxruntime*.dylib)
+# only the versioned file (the plain .dylib is a symlink to it; the install name points at the versioned one)
+file(GLOB ORT_DYLIBS ${ORT_ROOT}/lib/libonnxruntime.*.dylib)
 add_custom_command(TARGET BlingEffect POST_BUILD
   COMMAND ${CMAKE_COMMAND} -E make_directory $<TARGET_BUNDLE_CONTENT_DIR:BlingEffect>/Resources
   COMMAND ${CMAKE_COMMAND} -E make_directory $<TARGET_BUNDLE_CONTENT_DIR:BlingEffect>/Frameworks

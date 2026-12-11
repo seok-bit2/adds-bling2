@@ -1,0 +1,54 @@
+# Builds the Mac installer on GitHub's Mac machines and posts it to Releases ("mac-latest").
+# The build log is posted too, even when the build fails, so it can be read without Actions access.
+# The AE SDK headers it needs are in third_party/aesdk (private repo).
+name: mac-build
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: mac-build
+  cancel-in-progress: true
+jobs:
+  build:
+    runs-on: macos-14
+    env:
+      GH_TOKEN: ${{ github.token }}
+      ORT: onnxruntime-osx-universal2-1.23.2
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build
+        run: |
+          set -o pipefail
+          {
+            echo "commit $GITHUB_SHA"; sw_vers; xcodebuild -version; cmake --version | head -1
+            mkdir -p deps && cd deps
+            curl -sSL -o ort.tgz "https://github.com/microsoft/onnxruntime/releases/download/v1.23.2/$ORT.tgz"
+            tar xzf ort.tgz
+            cd ..
+            cmake -S . -B build -DCMAKE_OSX_ARCHITECTURES="arm64;x86_64" -DCMAKE_OSX_DEPLOYMENT_TARGET=12.0 \
+                  -DORT_ROOT="$PWD/deps/$ORT" -DAE_SDK="$PWD/third_party/aesdk"
+            cmake --build build -j 4
+            ./build/cache_test
+            # engine smoke test on a plain image (no face): models load and run on this Mac
+            python3 -c "import sys; w,h=640,360; sys.stdout.buffer.write(b'P6 %d %d 255\n'%(w,h)+bytes([180,150,130])*(w*h))" > gray.ppm
+            ./build/bling_cli models gray.ppm gray_out.jpg 1 100 '#C98282' 60
+            echo "--- bundle"; find build/plugin/BlingEffect.plugin -maxdepth 3 | sort
+            lipo -info build/plugin/BlingEffect.plugin/Contents/MacOS/BlingEffect
+            otool -L build/plugin/BlingEffect.plugin/Contents/MacOS/BlingEffect
+            codesign -dv build/plugin/BlingEffect.plugin 2>&1
+            installer/mac/build_pkg.sh build/plugin/BlingEffect.plugin
+            ls -la *.pkg
+            echo BUILD_OK
+          } 2>&1 | tee build-log.txt
+      - name: Publish
+        if: always()
+        run: |
+          [ -f build-log.txt ] || echo "build step did not start" > build-log.txt
+          gh release delete mac-latest -R "$GITHUB_REPOSITORY" -y --cleanup-tag || true
+          files=(build-log.txt); for f in *.pkg; do [ -f "$f" ] && files+=("$f"); done
+          if grep -q BUILD_OK build-log.txt; then title="Mac build OK ${GITHUB_SHA::7}"; else title="Mac build FAILED ${GITHUB_SHA::7}"; fi
+          gh release create mac-latest -R "$GITHUB_REPOSITORY" --prerelease --target "$GITHUB_SHA" \
+             --title "$title" --notes "자동 빌드. 서명 전 테스트용입니다." "${files[@]}"
